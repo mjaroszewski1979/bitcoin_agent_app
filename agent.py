@@ -98,7 +98,7 @@ def get_latest_bitcoin_news(query: str = "Bitcoin najnowsze wiadomości") -> str
 def create_agent_chat():
     """Fabryka tworząca nową sesję czatu z podpiętymi narzędziami."""
     return client.chats.create(
-        model="gemini-2.5-flash",  # Zalecana aktualna wersja
+        model="gemini-3.5-flash-lite",  # Zalecana aktualna wersja
         config=types.GenerateContentConfig(
             tools=[get_bitcoin_price, search_bitcoin_whitepaper, get_latest_bitcoin_news],
             temperature=0.1,
