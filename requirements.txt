@@ -1,0 +1,6 @@
+streamlit
+google-genai
+supabase
+tavily-python
+requests
+python-dotenv
