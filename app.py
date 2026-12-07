@@ -1,6 +1,6 @@
 # app.py
 import streamlit as st
-from agent import ask_agent
+from agent import create_agent_chat
 
 st.set_page_config(page_title="Bitcoin AI Agent", page_icon="🪙", layout="centered")
 
@@ -9,7 +9,7 @@ st.caption("Agent wielonarzędziowy (CoinGecko API + Supabase pgvector RAG + Tav
 
 # Inicjalizacja sesji czatu w pamięci podręcznej przeglądarki użytkownika
 if "chat_session" not in st.session_state:
-    st.session_state.chat_session = ask_agent()
+    st.session_state.chat_session = create_agent_chat()
 
 if "messages" not in st.session_state:
     st.session_state.messages = []

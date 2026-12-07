@@ -207,7 +207,7 @@ def call_groq_fallback(prompt: str) -> str:
 # 3. GŁÓWNY INTERFEJS AGENTA (Zarządca Failover)
 # ==========================================
 
-def ask_agent(prompt: str) -> str:
+def create_agent_chat(prompt: str) -> str:
     """
     Funkcja wywoływana przez Streamlit oraz testy w Pytest.
     Automatycznie przełącza się na model zapasowy w razie awarii Gemini.
