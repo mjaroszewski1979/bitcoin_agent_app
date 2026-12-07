@@ -4,3 +4,5 @@ supabase
 tavily-python
 requests
 python-dotenv
+groq
+tenacity
