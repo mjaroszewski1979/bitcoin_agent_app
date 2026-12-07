@@ -7,10 +7,7 @@ st.set_page_config(page_title="Bitcoin AI Agent", page_icon="🪙", layout="cent
 st.title("🪙 Bitcoin AI Assistant")
 st.caption("Agent wielonarzędziowy (CoinGecko API + Supabase pgvector RAG + Tavily Search)")
 
-# Inicjalizacja sesji czatu w pamięci podręcznej przeglądarki użytkownika
-if "chat_session" not in st.session_state:
-    st.session_state.chat_session = create_agent_chat()
-
+# Inicjalizacja historii wiadomości w UI
 if "messages" not in st.session_state:
     st.session_state.messages = []
 
@@ -21,21 +18,16 @@ for msg in st.session_state.messages:
 
 # Obsługa nowego pytania użytkownika
 if prompt := st.chat_input("Zadaj pytanie o Bitcoin (cena, whitepaper, newsy)..."):
-    # 1. Zapisz i wyświetl pytanie użytkownika
+    # 1. Zapisz i wyświetl pytanie użytkownika w UI
     st.session_state.messages.append({"role": "user", "content": prompt})
     with st.chat_message("user"):
         st.markdown(prompt)
 
-    # 2. Wywołaj agenta i wyświetl odpowiedź
+    # 2. Wywołaj agenta (automatycznie obsłuży Gemini lub Fallback Groq)
     with st.chat_message("assistant"):
         with st.spinner("Agent analizuje zapytanie i dobiera narzędzie..."):
-            try:
-                response = st.session_state.chat_session.send_message(prompt)
-                response_text = response.text
-            except Exception as e:
-                response_text = f"Przepraszam, wystąpił problem podczas przetwarzania zapytania: {e}"
-            
+            response_text = create_agent_chat(prompt)
             st.markdown(response_text)
 
-    # 3. Zapisz odpowiedź asystenta w historii
+    # 3. Zapisz odpowiedź asystenta w historii UI
     st.session_state.messages.append({"role": "assistant", "content": response_text})
