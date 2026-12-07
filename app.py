@@ -9,7 +9,7 @@ st.caption("Agent wielonarzędziowy (CoinGecko API + Supabase pgvector RAG + Tav
 
 # Inicjalizacja sesji czatu w pamięci podręcznej przeglądarki użytkownika
 if "chat_session" not in st.session_state:
-    st.session_state.chat_session = create_agent_chat()
+    st.session_state.chat_session = ask_agent()
 
 if "messages" not in st.session_state:
     st.session_state.messages = []
