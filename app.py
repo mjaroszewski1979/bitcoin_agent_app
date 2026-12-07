@@ -1,6 +1,6 @@
 # app.py
 import streamlit as st
-from agent import create_agent_chat
+from agent import ask_agent
 
 st.set_page_config(page_title="Bitcoin AI Agent", page_icon="🪙", layout="centered")
 
