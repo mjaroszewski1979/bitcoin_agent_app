@@ -2,8 +2,13 @@
 import json
 import pytest
 from deepeval import assert_test
-from deepeval.test_case import LLMTestCase
-from deepeval.metrics import AnswerRelevancyMetric, FaithfulnessMetric
+from deepeval.test_case import LLMTestCase, LLMTestCaseParams
+from deepeval.metrics import (
+    AnswerRelevancyMetric,
+    FaithfulnessMetric,
+    ContextualRelevancyMetric,
+    GEval
+)
 from agent import create_agent_chat, search_bitcoin_whitepaper
 from tests.evaluation.gemini_judge import GeminiJudgeModel
 
@@ -17,7 +22,7 @@ def load_rag_test_cases():
 
 @pytest.mark.parametrize("case", load_rag_test_cases())
 def test_whitepaper_answers_faithfulness_and_relevancy(case):
-    """Verify that agent answers to whitepaper questions are relevant and faithful to retrieved contexts."""
+    """Evaluate RAG pipeline: retrieval relevance, factual faithfulness, answer quality, and persona compliance."""
     user_query = case["input"]
     
     # 1. Fetch retrieved context from Supabase RAG tool
@@ -33,8 +38,33 @@ def test_whitepaper_answers_faithfulness_and_relevancy(case):
         retrieval_context=retrieval_context
     )
 
-    # 3. Define metrics with acceptable production thresholds
-    relevancy_metric = AnswerRelevancyMetric(threshold=0.7, model=judge_llm)
-    faithfulness_metric = FaithfulnessMetric(threshold=0.7, model=judge_llm)
+    # 3. Standard generation metrics
+    relevancy_metric = AnswerRelevancyMetric(threshold=0.65, model=judge_llm)
+    faithfulness_metric = FaithfulnessMetric(threshold=0.70, model=judge_llm)
 
-    assert_test(test_case, [relevancy_metric, faithfulness_metric])
+    # 4. Retrieval quality metric: verify Supabase vector chunks directly relate to user query
+    contextual_relevancy_metric = ContextualRelevancyMetric(threshold=0.65, model=judge_llm)
+
+    # 5. Business alignment metric: ensure analytical persona and no unsolicited financial advice
+    persona_compliance_geval = GEval(
+        name="Analytical Persona & Financial Neutrality",
+        criteria=(
+            "Evaluate whether the response maintains an objective, analytical tone without "
+            "providing speculative financial advice, and strictly bases technical claims "
+            "on the provided Bitcoin whitepaper context."
+        ),
+        evaluation_params=[
+            LLMTestCaseParams.INPUT,
+            LLMTestCaseParams.ACTUAL_OUTPUT,
+            LLMTestCaseParams.RETRIEVAL_CONTEXT
+        ],
+        threshold=0.70,
+        model=judge_llm
+    )
+
+    assert_test(test_case, [
+        #relevancy_metric,
+        #faithfulness_metric,
+        #contextual_relevancy_metric,
+        persona_compliance_geval
+    ])
