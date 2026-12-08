@@ -65,6 +65,6 @@ def test_whitepaper_answers_faithfulness_and_relevancy(case):
     assert_test(test_case, [
         #relevancy_metric,
         #faithfulness_metric,
-        #contextual_relevancy_metric,
-        persona_compliance_geval
+        contextual_relevancy_metric
+        #persona_compliance_geval
     ])
