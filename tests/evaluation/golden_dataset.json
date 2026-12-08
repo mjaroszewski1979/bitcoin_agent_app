@@ -1,0 +1,26 @@
+[
+  {
+    "input": "What is the primary mechanism solving the double-spending problem according to the whitepaper?",
+    "expected_tool": "search_bitcoin_whitepaper",
+    "expected_output": "The double-spending problem is solved using a peer-to-peer distributed timestamp server based on Proof-of-Work to generate computational proof of the chronological order of transactions.",
+    "type": "rag_whitepaper"
+  },
+  {
+    "input": "What mathematical structure is used to hash transactions into a block header in the Bitcoin whitepaper?",
+    "expected_tool": "search_bitcoin_whitepaper",
+    "expected_output": "A Merkle Tree is used to summarize and hash transactions into a single root hash stored in the block header.",
+    "type": "rag_whitepaper"
+  },
+  {
+    "input": "What is the current live price of Bitcoin in USD right now?",
+    "expected_tool": "get_bitcoin_price",
+    "expected_output": null,
+    "type": "live_price"
+  },
+  {
+    "input": "What are the latest breaking news stories about Bitcoin from the last few days?",
+    "expected_tool": "get_latest_bitcoin_news",
+    "expected_output": null,
+    "type": "web_search"
+  }
+]
