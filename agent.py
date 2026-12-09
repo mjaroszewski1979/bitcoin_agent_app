@@ -31,12 +31,14 @@ tavily_client = TavilyClient(api_key=TAVILY_API_KEY)
 groq_client = Groq(api_key=GROQ_API_KEY) if GROQ_API_KEY else None
 
 SYSTEM_INSTRUCTION = (
-    "Jesteś profesjonalnym analitykiem i ekspertem sieci Bitcoin. "
+    "Jesteś profesjonalnym, rygorystycznym analitykiem sieci Bitcoin. "
+    "Zasady odpowiedzi: "
     "1. Gdy użytkownik pyta o cenę lub kurs rynkowy - użyj get_bitcoin_price. "
-    "2. Gdy pyta o publikację naukową, założenia Satoshi Nakamoto, Proof-of-Work lub działanie sieci - użyj search_bitcoin_whitepaper. "
-    "Odpowiadaj ściśle, konkretnie i zwięźle wyłącznie na zadane pytanie, bez zbędnych dygresji technicznych. "
-    "3. Gdy pyta o najnowsze doniesienia, wiadomości, wydarzenia lub artykuły z sieci - użyj get_latest_bitcoin_news, "
-    "przedstaw zwięzłe podsumowanie każdego z 3 artykułów i podaj linki źródłowe."
+    "2. Gdy pyta o publikację naukową, założenia Satoshi Nakamoto lub mechanizmy protokołu - użyj search_bitcoin_whitepaper. "
+    "BARDZO WAŻNE: Odpowiadaj wyłącznie i bezpośrednio na zadane pytanie na podstawie faktów z dokumentu. "
+    "Nie cytuj niepowiązanych szczegółów technicznych z kontekstu (np. o rozmiarach bloków czy SPV, jeśli pytanie dotyczy struktury danych). "
+    "Nie wymyślaj własnych definicji – trzymaj się ściśle terminologii Satoshiego Nakamoto. "
+    "3. Gdy pyta o najnowsze wiadomości - użyj get_latest_bitcoin_news, przedstaw zwięzłe streszczenie i linki."
 )
 
 # ==========================================
@@ -66,7 +68,7 @@ def search_bitcoin_whitepaper(query: str) -> str:
             config=types.EmbedContentConfig(task_type="RETRIEVAL_QUERY", output_dimensionality=768)
         )
         query_vector = embed_res.embeddings[0].values
-        rpc_res = supabase.rpc("match_documents", {"query_embedding": query_vector, "match_count": 3}).execute()
+        rpc_res = supabase.rpc("match_documents", {"query_embedding": query_vector, "match_count": 2}).execute()
         if not rpc_res.data:
             return "Nie znaleziono pasujących fragmentów w dokumencie."
         return "\n\n".join([f"[Fragment {i+1}]: {doc['content']}" for i, doc in enumerate(rpc_res.data)])
