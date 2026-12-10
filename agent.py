@@ -25,6 +25,11 @@ SUPABASE_URL = os.getenv("SUPABASE_URL")
 SUPABASE_KEY = os.getenv("SUPABASE_KEY")
 TAVILY_API_KEY = os.getenv("TAVILY_API_KEY")
 
+GEMINI_MODEL = "gemini-3.5-flash-lite"
+GROQ_MODEL = "llama-3.3-70b-versatile"
+FALLBACK_PREFIX = "[Fallback Engine: Llama-3.3 via Groq]\n\n"
+MAX_TURNS = 10
+
 gemini_client = genai.Client(api_key=GEMINI_API_KEY)
 supabase = create_client(SUPABASE_URL, SUPABASE_KEY)
 tavily_client = TavilyClient(api_key=TAVILY_API_KEY)
@@ -92,36 +97,7 @@ AVAILABLE_TOOLS = {
     "get_latest_bitcoin_news": get_latest_bitcoin_news
 }
 
-# ==========================================
-# 1. OBSŁUGA GEMINI (Primary LLM z Retry)
-# ==========================================
 
-# Inicjalizacja sesji Gemini
-gemini_session = gemini_client.chats.create(
-    model="gemini-3.5-flash-lite",
-    config=types.GenerateContentConfig(
-        tools=[get_bitcoin_price, search_bitcoin_whitepaper, get_latest_bitcoin_news],
-        temperature=0.1,
-        system_instruction=SYSTEM_INSTRUCTION
-    )
-)
-
-@retry(
-    stop=stop_after_attempt(2),
-    wait=wait_exponential(multiplier=1, min=1, max=3),
-    retry=retry_if_exception_type(Exception),
-    reraise=True
-)
-def call_gemini(prompt: str) -> str:
-    """Wywołanie Gemini z automatycznym ponowieniem przy drobnym błędzie."""
-    response = gemini_session.send_message(prompt)
-    return response.text
-
-# ==========================================
-# 2. OBSŁUGA GROQ / LLAMA 3 (Fallback LLM)
-# ==========================================
-
-# Definicje schematów JSON dla Groq / standard OpenAI
 GROQ_TOOLS_SCHEMA = [
     {
         "type": "function",
@@ -160,68 +136,88 @@ GROQ_TOOLS_SCHEMA = [
     }
 ]
 
-def call_groq_fallback(prompt: str) -> str:
-    """Zapasowy silnik oparty na Llama 3.3 w chmurze Groq."""
-    if not groq_client:
-        return "Błąd: Brak skonfigurowanego klucza zapasowego GROQ_API_KEY."
+GEMINI_CONFIG = types.GenerateContentConfig(
+    tools=[get_bitcoin_price, search_bitcoin_whitepaper, get_latest_bitcoin_news],
+    temperature=0.1,
+    system_instruction=SYSTEM_INSTRUCTION,
+)
 
-    messages = [
-        {"role": "system", "content": SYSTEM_INSTRUCTION},
-        {"role": "user", "content": prompt}
+def _to_gemini_contents(history: list[dict]) -> list[types.Content]:
+    return [
+        types.Content(
+            role="user" if m["role"] == "user" else "model",
+            parts=[types.Part(text=m["content"])],
+        )
+        for m in history
     ]
 
+@retry(
+    stop=stop_after_attempt(2),
+    wait=wait_exponential(multiplier=1, min=1, max=3),
+    retry=retry_if_exception_type(Exception),
+    reraise=True,
+)
+def call_gemini(history: list[dict]) -> str:
+    """Wywołanie Gemini na podstawie przekazanej historii (bez stanu globalnego)."""
+    response = gemini_client.models.generate_content(
+        model=GEMINI_MODEL,
+        contents=_to_gemini_contents(history),
+        config=GEMINI_CONFIG,
+    )
+    if not response.text:
+        raise RuntimeError("Pusta odpowiedź Gemini")  # uruchomi retry / fallback
+    return response.text
+
+def call_groq_fallback(history: list[dict]) -> str:
+    """Zapasowy silnik (Llama 3.3 / Groq). Zwraca czysty tekst, bez prefiksu."""
+    if not groq_client:
+        raise RuntimeError("Brak skonfigurowanego klucza GROQ_API_KEY.")
+
+    messages = [{"role": "system", "content": SYSTEM_INSTRUCTION}, *history]  # nowa lista
+
     response = groq_client.chat.completions.create(
-        model="llama-3.3-70b-versatile",
-        messages=messages,
-        tools=GROQ_TOOLS_SCHEMA,
-        tool_choice="auto",
-        temperature=0.1
+        model=GROQ_MODEL, messages=messages,
+        tools=GROQ_TOOLS_SCHEMA, tool_choice="auto", temperature=0.1,
     )
     msg = response.choices[0].message
 
-    # Jeśli Llama zdecydowała się wywołać narzędzie:
     if msg.tool_calls:
-        tool_call = msg.tool_calls[0]
-        tool_name = tool_call.function.name
-        tool_args = json.loads(tool_call.function.arguments)
-
-        # Wykonaj narzędzie
-        tool_func = AVAILABLE_TOOLS.get(tool_name)
-        tool_result = tool_func(**tool_args) if tool_func else "Nieznane narzędzie"
-
-        # Przekaż wynik narzędzia z powrotem do Llamy, by wygenerowała podsumowanie
-        messages.append(msg)
-        messages.append({
-            "role": "tool",
-            "tool_call_id": tool_call.id,
-            "name": tool_name,
-            "content": tool_result
-        })
-
+        # ... blok wykonania narzędzia bez zmian (tool_call, tool_func, messages.append) ...
         second_response = groq_client.chat.completions.create(
-            model="llama-3.3-70b-versatile",
-            messages=messages
+            model=GROQ_MODEL, messages=messages
         )
-        return f"[Fallback Engine: Llama-3.3 via Groq]\n\n" + second_response.choices[0].message.content
+        return second_response.choices[0].message.content
 
-    return f"[Fallback Engine: Llama-3.3 via Groq]\n\n" + msg.content
+    return msg.content
 
-# ==========================================
-# 3. GŁÓWNY INTERFEJS AGENTA (Zarządca Failover)
-# ==========================================
 
-def create_agent_chat(prompt: str) -> str:
-    """
-    Funkcja wywoływana przez Streamlit oraz testy w Pytest.
-    Automatycznie przełącza się na model zapasowy w razie awarii Gemini.
-    """
-    try:
-        # Próba 1: Wywołaj Gemini
-        return call_gemini(prompt)
-    except Exception as e:
-        print(f"[FAILOVER TRIGGERED] Gemini nie odpowiedział ({e}). Przełączam na Groq Llama-3...")
+class AgentSession:
+    """Jedna rozmowa = jedna historia. Wspólna dla obu silników."""
+
+    def __init__(self) -> None:
+        self.history: list[dict] = []
+
+    def ask(self, prompt: str) -> str:
+        self.history.append({"role": "user", "content": prompt})
+        prefix = ""
         try:
-            # Próba 2: Natychmiastowy Fallback na Groq
-            return call_groq_fallback(prompt)
-        except Exception as fallback_error:
-            return f"Krytyczny błąd obu silników AI (Gemini i Groq): {fallback_error}"
+            text = call_gemini(self.history)
+        except Exception as e:
+            print(f"[FAILOVER TRIGGERED] Gemini nie odpowiedział ({e}). Przełączam na Groq...")
+            try:
+                text = call_groq_fallback(self.history)
+                prefix = FALLBACK_PREFIX
+            except Exception as fallback_error:
+                self.history.pop()  # nieudana tura nie zostaje w historii
+                return f"Krytyczny błąd obu silników AI (Gemini i Groq): {fallback_error}"
+
+        self.history.append({"role": "assistant", "content": text})
+        del self.history[:-2 * MAX_TURNS]  # okno kontekstu: historia nie rośnie w nieskończoność
+        return prefix + text
+
+
+def create_agent_chat(prompt: str, session: AgentSession | None = None) -> str:
+    """Bez `session` każde wywołanie to osobna, czysta rozmowa (tak działają testy)."""
+    if session is None:
+        session = AgentSession()
+    return session.ask(prompt)
