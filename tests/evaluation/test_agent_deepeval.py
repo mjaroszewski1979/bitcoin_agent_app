@@ -11,6 +11,8 @@ from deepeval.metrics import (
 )
 from agent import create_agent_chat, search_bitcoin_whitepaper
 
+pytestmark = pytest.mark.evaluation
+
 # Sędzia OpenAI: gpt-4o-mini to optymalny standard branżowy (tani i rygorystyczny)
 EVALUATOR_MODEL = "gpt-4o-mini"
 

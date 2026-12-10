@@ -1,11 +1,10 @@
 # tests/unit/test_tools.py
 from unittest.mock import patch, MagicMock
 import requests
+import pytest
 from agent import get_bitcoin_price, search_bitcoin_whitepaper, get_latest_bitcoin_news
 
-# =========================================================
-# TESTY TOOL 1: Kurs Bitcoina (CoinGecko)
-# =========================================================
+pytestmark = pytest.mark.unit
 
 def test_get_bitcoin_price_success():
     """Testuje poprawną odpowiedź z API CoinGecko."""
