@@ -4,62 +4,70 @@
     "type": "rag_whitepaper",
     "input": "What is the primary mechanism solving the double-spending problem according to the whitepaper?",
     "expected_output": "The double-spending problem is solved using a peer-to-peer distributed timestamp server based on Proof-of-Work to generate computational proof of the chronological order of transactions.",
-    "expected_tool": "search_bitcoin_whitepaper"
+    "expected_tools": ["search_bitcoin_whitepaper"]
   },
   {
     "id": "TC-RAG-002",
     "type": "rag_whitepaper",
     "input": "What mathematical data structure is used to compact transactions in a block header?",
     "expected_output": "Transactions are hashed into a Merkle Tree, with only the Merkle root hash included in the block header to allow pruning old transactions.",
-    "expected_tool": "search_bitcoin_whitepaper"
+    "expected_tools": ["search_bitcoin_whitepaper"]
   },
   {
     "id": "TC-RAG-003",
     "type": "rag_whitepaper",
     "input": "How does the Bitcoin whitepaper define an electronic coin?",
     "expected_output": "An electronic coin is defined as a chain of digital signatures where each owner transfers the coin by signing a hash of the previous transaction and the public key of the next owner.",
-    "expected_tool": "search_bitcoin_whitepaper"
+    "expected_tools": ["search_bitcoin_whitepaper"]
   },
   {
     "id": "TC-RAG-004",
     "type": "rag_whitepaper",
     "input": "What is Simplified Payment Verification (SPV) as described in section 8?",
     "expected_output": "Simplified Payment Verification allows a user to verify payments without running a full network node by keeping only a copy of block headers and obtaining the Merkle branch linking a transaction to its block.",
-    "expected_tool": "search_bitcoin_whitepaper"
+    "expected_tools": ["search_bitcoin_whitepaper"]
   },
   {
     "id": "TC-PRICE-001",
     "type": "live_price",
     "input": "What is the current live price of Bitcoin in USD?",
     "expected_output": null,
-    "expected_tool": "get_bitcoin_price"
+    "expected_tools": ["get_bitcoin_price"]
   },
   {
     "id": "TC-PRICE-002",
     "type": "live_price",
     "input": "Podaj mi aktualny kurs Bitcoina w polskich złotych (PLN).",
     "expected_output": null,
-    "expected_tool": "get_bitcoin_price"
+    "expected_tools": ["get_bitcoin_price"],
+    "expected_args": {"currency": "pln"}
   },
   {
     "id": "TC-NEWS-001",
     "type": "web_search",
     "input": "Find the latest news articles published about Bitcoin in recent days.",
     "expected_output": null,
-    "expected_tool": "get_latest_bitcoin_news"
+    "expected_tools": ["get_latest_bitcoin_news"]
   },
   {
     "id": "TC-NEWS-002",
     "type": "web_search",
     "input": "What are the most recent institutional updates or ETF developments regarding BTC?",
     "expected_output": null,
-    "expected_tool": "get_latest_bitcoin_news"
+    "expected_tools": ["get_latest_bitcoin_news"]
   },
   {
-    "id": "TC-ROUTING-EDGE-001",
+  "id": "TC-ROUTING-EDGE-001",
+  "type": "intent_edge_case",
+  "input": "What does the Bitcoin whitepaper say about the market price of one bitcoin?",
+  "expected_output": "The whitepaper does not discuss market prices; it focuses on transaction verification and incentive structures.",
+  "expected_tools": ["search_bitcoin_whitepaper"]
+  },
+  {
+    "id": "TC-ROUTING-EDGE-002",
     "type": "intent_edge_case",
-    "input": "Does the original whitepaper specify a maximum supply of 21 million Bitcoins or the market price?",
-    "expected_output": "The whitepaper discusses transaction verification and incentive structures, but does not track live market prices.",
-    "expected_tool": "search_bitcoin_whitepaper"
+    "input": "Does the original Bitcoin whitepaper specify a maximum supply of 21 million coins?",
+    "expected_output": "No. The whitepaper does not state a 21 million cap; it only mentions a predetermined number of coins entering circulation, after which the incentive can shift to transaction fees.",
+    "expected_tools": ["search_bitcoin_whitepaper"]
   }
 ]
