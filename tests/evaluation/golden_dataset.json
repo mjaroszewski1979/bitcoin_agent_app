@@ -32,7 +32,8 @@
     "type": "live_price",
     "input": "What is the current live price of Bitcoin in USD?",
     "expected_output": null,
-    "expected_tools": ["get_bitcoin_price"]
+    "expected_tools": ["get_bitcoin_price"],
+    "expected_args": {"currency": "usd"} 
   },
   {
     "id": "TC-PRICE-002",

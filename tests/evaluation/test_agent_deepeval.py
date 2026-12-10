@@ -8,8 +8,13 @@ from deepeval.metrics import (
     ContextualRelevancyMetric,
     GEval
 )
-from agent import search_bitcoin_whitepaper
-from tests.evaluation.golden import load_all_cases, load_cases_by_type, case_id
+from agent import RAG_TOOL_NAME
+from tests.evaluation.golden import (
+    load_all_cases,
+    load_cases_by_type,
+    load_cases_expecting_tool,
+    case_id
+)
 
 pytestmark = pytest.mark.evaluation
 
@@ -36,30 +41,32 @@ def make_correctness_metric() -> GEval:
 
 
 # =========================================================
-# 1. RAG EVALUATION (Static Ground Truth - Bitcoin Whitepaper)
+# 1. RAG EVALUATION (Instrumented Ground Truth - Bitcoin Whitepaper)
 # =========================================================
 
-@pytest.mark.parametrize("case", load_cases_by_type("rag_whitepaper"), ids=case_id)
+@pytest.mark.parametrize("case", load_cases_expecting_tool(RAG_TOOL_NAME), ids=case_id)
 def test_whitepaper_answers_faithfulness_and_relevancy(case, agent_runner):
-    """Evaluate RAG pipeline: retrieval relevance, factual faithfulness, answer quality, and persona compliance."""
-    user_query = case["input"]
-    
-    # 1. Fetch retrieved context chunks from Supabase RAG tool
-    raw_context = search_bitcoin_whitepaper(user_query)
-    retrieval_context = [chunk.strip() for chunk in raw_context.split("\n\n") if chunk.strip()]
-    
-    # 2. Get cached agent execution result
+    """Evaluate RAG pipeline using actual chunks retrieved by the agent rather than isolated search."""
     result = agent_runner(case)
     assert result.engine != "error", result.text
 
+    # Extract raw chunks captured in tool trace
+    retrieval_context = result.rag_chunks
+    if not retrieval_context:
+        pytest.fail(
+            "Agent failed to retrieve whitepaper chunks (RAG tool not called or returned empty/error). "
+            f"Invoked tools: {[c['name'] for c in result.tool_calls]}"
+        )
+
     test_case = LLMTestCase(
-        input=user_query,
+        input=case["input"],
         actual_output=result.text,
-        expected_output=case["expected_output"],
-        retrieval_context=retrieval_context
+        expected_output=case.get("expected_output"),
+        retrieval_context=retrieval_context,
+        additional_metadata={"engine": result.engine, "rag_queries": result.rag_queries},
     )
 
-    # 3. Metrics evaluated via independent OpenAI Judge
+    # Standard RAG generation and retrieval metrics
     relevancy_metric = AnswerRelevancyMetric(threshold=0.65, model=EVALUATOR_MODEL)
     faithfulness_metric = FaithfulnessMetric(threshold=0.70, model=EVALUATOR_MODEL)
     contextual_relevancy_metric = ContextualRelevancyMetric(threshold=0.65, model=EVALUATOR_MODEL)
@@ -89,69 +96,7 @@ def test_whitepaper_answers_faithfulness_and_relevancy(case, agent_runner):
 
 
 # =========================================================
-# 2. DYNAMIC LIVE PRICE EVALUATION (CoinGecko API)
-# =========================================================
-
-@pytest.mark.parametrize("case", load_cases_by_type("live_price"), ids=case_id)
-def test_live_price_response_structure_and_validity(case, agent_runner):
-    """Verify dynamic price queries return formatted numeric values with target currency without exact price match."""
-    user_query = case["input"]
-    result = agent_runner(case)
-    assert result.engine != "error", result.text
-
-    test_case = LLMTestCase(
-        input=user_query,
-        actual_output=result.text
-    )
-
-    price_format_geval = GEval(
-        name="Dynamic Price Currency and Numeric Integrity",
-        criteria=(
-            "Assess whether the output clearly states a plausible, positive numeric Bitcoin price "
-            "and explicitly references the requested fiat currency (e.g., USD, PLN). "
-            "Penalize responses indicating API connection failures or missing numerical values."
-        ),
-        evaluation_params=[LLMTestCaseParams.INPUT, LLMTestCaseParams.ACTUAL_OUTPUT],
-        threshold=0.70,
-        model=EVALUATOR_MODEL
-    )
-
-    assert_test(test_case, [price_format_geval])
-
-
-# =========================================================
-# 3. DYNAMIC NEWS SEARCH EVALUATION (Tavily API)
-# =========================================================
-
-@pytest.mark.parametrize("case", load_cases_by_type("web_search"), ids=case_id)
-def test_news_response_recency_and_sources(case, agent_runner):
-    """Verify dynamic news queries return multi-source summaries containing valid URL citations."""
-    user_query = case["input"]
-    result = agent_runner(case)
-    assert result.engine != "error", result.text
-
-    test_case = LLMTestCase(
-        input=user_query,
-        actual_output=result.text
-    )
-
-    news_quality_geval = GEval(
-        name="News Sourcing and Multi-Article Coverage",
-        criteria=(
-            "Evaluate whether the response provides structured summaries of recent Bitcoin news "
-            "and includes explicit source links (URLs or publisher names) as required by system instructions. "
-            "Reject empty or generic non-informative summaries."
-        ),
-        evaluation_params=[LLMTestCaseParams.INPUT, LLMTestCaseParams.ACTUAL_OUTPUT],
-        threshold=0.70,
-        model=EVALUATOR_MODEL
-    )
-
-    assert_test(test_case, [news_quality_geval])
-
-
-# =========================================================
-# 4. GROUND TRUTH ALIGNMENT EVALUATION (All Defined Outputs)
+# 2. GROUND TRUTH ALIGNMENT EVALUATION (All Defined Outputs)
 # =========================================================
 
 @pytest.mark.parametrize("case", [c for c in load_all_cases() if c.get("expected_output")], ids=case_id)

@@ -1,6 +1,7 @@
 import pytest
 from agent import AVAILABLE_TOOLS
 from tests.evaluation.golden import load_all_cases, case_id
+from tests.evaluation.oracles import CURRENCY_ALIASES
 
 pytestmark = pytest.mark.unit
 CASES = load_all_cases()
@@ -20,3 +21,7 @@ def test_case_schema(case):
     assert set(case["expected_tools"]) <= set(AVAILABLE_TOOLS)
     if case["type"] in STATIC_TYPES:
         assert case["expected_output"], "Case statyczny musi mieć odpowiedź wzorcową"
+
+@pytest.mark.parametrize("case", [c for c in CASES if c["type"] == "live_price"], ids=case_id)
+def test_price_cases_declare_known_currency(case):
+    assert case["expected_args"]["currency"] in CURRENCY_ALIASES
