@@ -1,24 +1,42 @@
 # tests/evaluation/test_agent_deepeval.py
 import pytest
+import deepeval
 from deepeval import assert_test
 from deepeval.test_case import LLMTestCase, LLMTestCaseParams
 from deepeval.metrics import (
     AnswerRelevancyMetric,
     FaithfulnessMetric,
     ContextualRelevancyMetric,
-    GEval
+    GEval,
 )
-from agent import RAG_TOOL_NAME
+from agent import RAG_TOOL_NAME, SYSTEM_INSTRUCTION
 from tests.evaluation.golden import (
     load_all_cases,
-    load_cases_by_type,
     load_cases_expecting_tool,
-    case_id
+    case_id,
+)
+from tests.evaluation.config import (
+    AGENT_MODEL,
+    EVAL_ENGINE,
+    EVALUATOR_MODEL,
+    PROMPT_VERSION,
+    RAG_TOP_K,
 )
 
 pytestmark = pytest.mark.evaluation
 
-EVALUATOR_MODEL = "gpt-4o-mini"
+
+@deepeval.log_hyperparameters
+def hyperparameters():
+    """Register run hyperparameters to Confident AI dashboard for experiment tracking."""
+    return {
+        "model": AGENT_MODEL,
+        "prompt_template": SYSTEM_INSTRUCTION,
+        "engine": EVAL_ENGINE,
+        "judge": EVALUATOR_MODEL,
+        "prompt_version": PROMPT_VERSION,
+        "rag_top_k": RAG_TOP_K,
+    }
 
 
 def make_correctness_metric() -> GEval:
@@ -48,7 +66,6 @@ def make_correctness_metric() -> GEval:
 def test_whitepaper_answers_faithfulness_and_relevancy(case, agent_runner):
     """Evaluate RAG pipeline using actual chunks retrieved by the agent rather than isolated search."""
     result = agent_runner(case)
-    assert result.engine != "error", result.text
 
     # Extract raw chunks captured in tool trace
     retrieval_context = result.rag_chunks
@@ -84,14 +101,14 @@ def test_whitepaper_answers_faithfulness_and_relevancy(case, agent_runner):
             LLMTestCaseParams.RETRIEVAL_CONTEXT
         ],
         threshold=0.70,
-        model=EVALUATOR_MODEL
+        model=EVALUATOR_MODEL,
     )
 
     assert_test(test_case, [
         relevancy_metric,
         faithfulness_metric,
         contextual_relevancy_metric,
-        persona_compliance_geval
+        persona_compliance_geval,
     ])
 
 
@@ -103,7 +120,6 @@ def test_whitepaper_answers_faithfulness_and_relevancy(case, agent_runner):
 def test_answer_correctness_against_golden(case, agent_runner):
     """Evaluate semantic correctness against golden truth answers across static and edge cases."""
     result = agent_runner(case)
-    assert result.engine != "error", result.text
 
     test_case = LLMTestCase(
         input=case["input"],

@@ -10,8 +10,8 @@ from tests.evaluation.golden import load_cases_by_type, case_id
 from tests.evaluation.oracles import extract_urls, normalize_url, parse_published_date
 
 pytestmark = pytest.mark.evaluation
-NEWS_CASES = load_cases_by_type("web_search")
 EVALUATOR_MODEL = "gpt-4o-mini"
+NEWS_CASES = load_cases_by_type("web_search")
 
 
 def _articles_or_fail(result) -> list[dict]:

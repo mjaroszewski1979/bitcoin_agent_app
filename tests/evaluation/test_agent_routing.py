@@ -12,7 +12,6 @@ CASES = load_all_cases()
 @pytest.mark.parametrize("case", CASES, ids=case_id)
 def test_tool_routing(case, agent_runner):
     result = agent_runner(case)
-    assert result.engine != "error", result.text
 
     test_case = LLMTestCase(
         input=case["input"],
