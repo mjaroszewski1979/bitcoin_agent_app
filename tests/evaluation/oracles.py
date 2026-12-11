@@ -7,7 +7,7 @@ import requests
 
 
 class OracleUnavailable(Exception):
-    """Źródło referencyjne nie odpowiada - to awaria infrastruktury testu, nie produktu."""
+    """The reference source is down: a test infrastructure failure, not a product bug."""
 
 
 CURRENCY_ALIASES = {
@@ -18,7 +18,7 @@ CURRENCY_ALIASES = {
 
 
 def fetch_reference_price(currency: str, timeout: int = 10) -> float:
-    """Cena BTC pobrana niezależnie od narzędzia agenta."""
+    """BTC price fetched by the test itself, bypassing the agent's tool."""
     try:
         r = requests.get(
             "https://api.coingecko.com/api/v3/simple/price",
@@ -32,16 +32,16 @@ def fetch_reference_price(currency: str, timeout: int = 10) -> float:
         raise OracleUnavailable(str(e)) from e
 
 
-# --- liczby ---
+# --- numbers ---
 _NUM_RE = re.compile(
-    r"\d{1,3}(?:[ \u00a0\u202f,.]\d{3})+(?:[.,]\d+)?"   # z separatorami tysięcy: 97,123.45 | 97 123,45 | 97.123,45
-    r"|\d+(?:[.,]\d+)?"                                   # bez nich: 97123 | 97123.45
+    r"\d{1,3}(?:[ \u00a0\u202f,.]\d{3})+(?:[.,]\d+)?"   # with thousands separators: 97,123.45 | 97 123,45 | 97.123,45
+    r"|\d+(?:[.,]\d+)?"                                   # without them: 97123 | 97123.45
 )
 
 def _candidates(token: str) -> set[float]:
     compact = re.sub(r"[ \u00a0\u202f]", "", token)
     values = set()
-    for decimal, thousands in ((".", ","), (",", ".")):   # dwie możliwe interpretacje separatorów
+    for decimal, thousands in ((".", ","), (",", ".")):   # two possible readings of the separators
         cleaned = compact.replace(thousands, "")
         if cleaned.count(decimal) <= 1:
             try:
@@ -57,7 +57,7 @@ def any_within_tolerance(values: list[float], reference: float, tolerance: float
     return any(abs(v - reference) / reference <= tolerance for v in values)
 
 
-# --- URL-e ---
+# --- URLs ---
 _URL_RE = re.compile(r"https?://[^\s<>\"')\]]+")
 
 def extract_urls(text: str) -> list[str]:
@@ -66,10 +66,10 @@ def extract_urls(text: str) -> list[str]:
 def normalize_url(url: str) -> str:
     p = urlparse(url.strip().rstrip(".,;:!?*"))
     query = f"?{p.query}" if p.query else ""
-    return f"{p.scheme.lower()}://{p.netloc.lower()}{p.path.rstrip('/')}{query}"  # bez fragmentu i końcowego "/"
+    return f"{p.scheme.lower()}://{p.netloc.lower()}{p.path.rstrip('/')}{query}"  # drops the fragment and trailing "/"
 
 
-# --- daty ---
+# --- dates ---
 def parse_published_date(value: str | None) -> datetime | None:
     if not value:
         return None

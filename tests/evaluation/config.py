@@ -1,13 +1,13 @@
 import hashlib
 import os
 
-from agent import MODEL_BY_ENGINE, RAG_TOP_K, SYSTEM_INSTRUCTION
+from agent import MODEL_BY_ENGINE, SYSTEM_INSTRUCTION
 
 EVALUATOR_MODEL = "gpt-4o-mini"
 
 EVAL_ENGINE = os.getenv("EVAL_ENGINE", "gemini").lower()
-if EVAL_ENGINE not in ("gemini", "groq"):
-    raise ValueError("EVAL_ENGINE musi być 'gemini' albo 'groq' (tryb 'auto' jest tylko dla aplikacji)")
+if EVAL_ENGINE not in MODEL_BY_ENGINE:
+    raise ValueError("EVAL_ENGINE must be 'gemini' or 'groq' ('auto' is for the app only)")
 
 AGENT_MODEL = MODEL_BY_ENGINE[EVAL_ENGINE]
-PROMPT_VERSION = hashlib.sha256(SYSTEM_INSTRUCTION.encode("utf-8")).hexdigest()[:8]  # skrót promptu = wersja
+PROMPT_VERSION = hashlib.sha256(SYSTEM_INSTRUCTION.encode("utf-8")).hexdigest()[:8]  # prompt hash = version

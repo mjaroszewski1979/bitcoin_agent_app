@@ -1,75 +1,89 @@
+from types import SimpleNamespace
+from unittest.mock import MagicMock
+
 import httpx
 import pytest
 
 import agent
-from agent import AgentSession, GROQ_MODEL, is_transient_error
+from agent import GROQ_MODEL, AgentSession, is_transient_error
 
 pytestmark = pytest.mark.unit
 
 
 class FakeRateLimit(Exception):
-    status_code = 429          # jak groq.RateLimitError
+    status_code = 429  # like groq.RateLimitError
+
 
 class FakeApiError(Exception):
-    code = 503                 # jak google.genai.errors.APIError
+    code = 503  # like google.genai.errors.APIError
+
 
 class FakeBadRequest(Exception):
     status_code = 400
 
 
-def _raises(exc):
-    def raiser(*args, **kwargs):
-        raise exc
-    return raiser
-
-
-def test_auto_mode_fails_over_and_reports_engine(monkeypatch):
-    monkeypatch.setattr(agent, "call_gemini", _raises(FakeRateLimit("quota")))
-    monkeypatch.setattr(agent, "call_groq_fallback", lambda history: "odpowiedź z Groq")
+def test_auto_mode_fails_over_and_reports_engine(fake_engine):
+    fake_engine("gemini", error=FakeRateLimit("quota"))
+    groq_seen = fake_engine("groq", reply="answer from Groq")
 
     session = AgentSession()
-    result = session.run("pytanie")
+    result = session.run("question")
 
+    assert groq_seen == [[{"role": "user", "content": "question"}]]
     assert (result.engine, result.model) == ("groq", GROQ_MODEL)
-    assert result.text == "odpowiedź z Groq"                     # czysty tekst, bez prefiksu
+    assert result.text == "answer from Groq"
     assert "quota" in result.failover_reason
     assert result.metadata["failover"] is True
-    assert session.history[-1] == {"role": "assistant", "content": "odpowiedź z Groq"}
+    assert session.history[-1] == {"role": "assistant", "content": "answer from Groq"}
 
 
-def test_gemini_only_mode_never_touches_groq(monkeypatch):
-    groq_calls = []
-    monkeypatch.setattr(agent, "call_gemini", _raises(FakeRateLimit("quota")))
-    monkeypatch.setattr(agent, "call_groq_fallback", lambda history: groq_calls.append(1) or "x")
+def test_gemini_only_mode_never_touches_groq(fake_engine):
+    fake_engine("gemini", error=FakeRateLimit("quota"))
+    groq_seen = fake_engine("groq")
 
     session = AgentSession()
-    result = session.run("pytanie", engine="gemini")
+    result = session.run("question", engine="gemini")
 
-    assert groq_calls == []
+    assert groq_seen == []
     assert result.engine == "error" and result.error_transient is True
     assert session.history == []
 
 
-def test_groq_only_mode_never_touches_gemini(monkeypatch):
-    gemini_calls = []
-    monkeypatch.setattr(agent, "call_gemini", lambda history: gemini_calls.append(1) or "x")
-    monkeypatch.setattr(agent, "call_groq_fallback", lambda history: "ok")
+def test_groq_only_mode_never_touches_gemini(fake_engine):
+    gemini_seen = fake_engine("gemini")
+    fake_engine("groq")
 
-    result = AgentSession().run("pytanie", engine="groq")
+    result = AgentSession().run("question", engine="groq")
 
-    assert gemini_calls == []
+    assert gemini_seen == []
     assert (result.engine, result.model, result.failover_reason) == ("groq", GROQ_MODEL, None)
 
 
-def test_non_transient_error_is_not_marked_transient(monkeypatch):
-    monkeypatch.setattr(agent, "call_gemini", _raises(RuntimeError("bug w kodzie")))
-    result = AgentSession().run("pytanie", engine="gemini")
+def test_groq_answers_every_tool_call_at_low_temperature(monkeypatch):
+    calls = [SimpleNamespace(id=i, function=SimpleNamespace(name="missing", arguments="{}")) for i in ("1", "2")]
+    replies = [SimpleNamespace(tool_calls=calls, content=None), SimpleNamespace(tool_calls=None, content="done")]
+    client = MagicMock()
+    client.chat.completions.create.side_effect = [
+        SimpleNamespace(choices=[SimpleNamespace(message=reply)]) for reply in replies
+    ]
+    monkeypatch.setattr(agent, "groq_client", client)
+
+    assert agent.ENGINES["groq"].generate([]) == "done"
+
+    first, second = client.chat.completions.create.call_args_list
+    assert [m["tool_call_id"] for m in second.kwargs["messages"][-2:]] == ["1", "2"]
+    assert first.kwargs["temperature"] == second.kwargs["temperature"] == agent.TEMPERATURE
+
+
+def test_non_transient_error_is_not_marked_transient(fake_engine):
+    fake_engine("gemini", error=RuntimeError("code bug"))
+    result = AgentSession().run("question", engine="gemini")
     assert result.engine == "error" and result.error_transient is False
 
 
 def test_unknown_engine_is_rejected():
     with pytest.raises(ValueError):
-        AgentSession().run("pytanie", engine="claude")
+        AgentSession().run("question", engine="claude")
 
 
 @pytest.mark.parametrize("exc, expected", [

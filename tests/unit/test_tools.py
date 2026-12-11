@@ -22,7 +22,7 @@ def test_get_bitcoin_price_success():
         result = get_bitcoin_price("usd")
         
         assert "95000 USD" in result
-        assert "Aktualna cena Bitcoina" in result
+        assert "Current Bitcoin price" in result
 
 def test_get_bitcoin_price_network_timeout():
     """Testuje odporność na błąd sieci (Timeout) - funkcja nie powinna rzucić unhandled exception."""
@@ -30,7 +30,7 @@ def test_get_bitcoin_price_network_timeout():
         result = get_bitcoin_price("usd")
         
         # Weryfikujemy, czy funkcja obsłużyła błąd w bloku try...except
-        assert "Błąd pobierania kursu" in result
+        assert "Price fetch error: Connection timed out" in result
 
 def test_get_bitcoin_price_currency_not_found():
     """Testuje przypadek, gdy API nie zwróci kursu dla nieznanej waluty."""
@@ -41,7 +41,7 @@ def test_get_bitcoin_price_currency_not_found():
         mock_get.return_value.json.return_value = mock_api_response
         
         result = get_bitcoin_price("xyz")
-        assert "Brak kursu dla XYZ" in result
+        assert "No price available for XYZ" in result
 
 def test_search_whitepaper_empty_results():
     """Testuje zachowanie, gdy w bazie wektorowej nie ma pasujących chunków."""
@@ -57,7 +57,7 @@ def test_search_whitepaper_empty_results():
         mock_rpc.return_value = mock_execute
         
         result = search_bitcoin_whitepaper("zapytanie bez dopasowania")
-        assert result == "Nie znaleziono pasujących fragmentów w dokumencie."
+        assert result == "No matching fragments found in the document."
 
 def test_get_latest_bitcoin_news_success():
     """Verify that raw Tavily search results are formatted into the expected markdown response."""
@@ -70,7 +70,7 @@ def test_get_latest_bitcoin_news_success():
     with patch("agent.tavily_client.search", return_value=mock_tavily_response):
         result = get_latest_bitcoin_news("Bitcoin news")
         
-        assert "Tytuł: BTC Hits High" in result
+        assert "Title: BTC Hits High" in result
         assert "Link: https://crypto.org/1" in result
         assert "---" in result
 
@@ -78,7 +78,7 @@ def test_get_latest_bitcoin_news_empty_results():
     """Verify graceful handling when Tavily returns an empty result list."""
     with patch("agent.tavily_client.search", return_value={"results": []}):
         result = get_latest_bitcoin_news("Obscure query")
-        assert result == "Brak aktualnych artykułów."
+        assert result == "No recent articles found."
 
 def test_search_bitcoin_whitepaper_formatting():
     """Verify that Supabase matching chunks are structured into indexed fragments."""

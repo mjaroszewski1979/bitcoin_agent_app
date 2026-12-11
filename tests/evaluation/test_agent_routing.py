@@ -3,16 +3,14 @@ from deepeval import assert_test
 from deepeval.metrics import ToolCorrectnessMetric
 from deepeval.test_case import LLMTestCase, ToolCall
 
-from tests.evaluation.golden import load_all_cases, case_id
+from tests.evaluation.golden import case_id, load_all_cases
 
 pytestmark = pytest.mark.evaluation
-CASES = load_all_cases()
 
 
-@pytest.mark.parametrize("case", CASES, ids=case_id)
+@pytest.mark.parametrize("case", load_all_cases(), ids=case_id)
 def test_tool_routing(case, agent_runner):
     result = agent_runner(case)
-
     test_case = LLMTestCase(
         input=case["input"],
         actual_output=result.text,
@@ -21,18 +19,9 @@ def test_tool_routing(case, agent_runner):
             for c in result.tool_calls
         ],
         expected_tools=[ToolCall(name=n) for n in case["expected_tools"]],
+        additional_metadata=result.metadata,
     )
-    # Routing jest poprawny albo nie – dlatego próg 1.0, bez "rozmytych" ocen
+    # Routing is either right or wrong, hence threshold 1.0
     assert_test(test_case, [ToolCorrectnessMetric(threshold=1.0)])
-
-
-def _args_match(actual: dict, expected: dict) -> bool:
-    return all(str(actual.get(k, "")).lower() == str(v).lower() for k, v in expected.items())
-
-
-@pytest.mark.parametrize("case", [c for c in CASES if c.get("expected_args")], ids=case_id)
-def test_tool_arguments(case, agent_runner):
-    result = agent_runner(case)
-    calls = [c for c in result.tool_calls if c["name"] == case["expected_tools"][0]]
-    assert calls, f"Agent nie wywołał {case['expected_tools'][0]}"
-    assert _args_match(calls[0]["args"], case["expected_args"]), calls[0]["args"]
+    # The metric ignores extra calls, so also require that no other tool was used
+    assert set(result.tool_names) == set(case["expected_tools"]), f"Called: {result.tool_names}"
