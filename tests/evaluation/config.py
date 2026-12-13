@@ -3,7 +3,8 @@ import os
 
 from agent import MODEL_BY_ENGINE, SYSTEM_INSTRUCTION
 
-EVALUATOR_MODEL = "gpt-4o-mini"
+# The judge must be a different vendor than the agent. Override with EVAL_JUDGE (e.g. gpt-4o-mini for a cheap run).
+EVALUATOR_MODEL = os.getenv("EVAL_JUDGE", "gpt-4o-mini")
 
 EVAL_ENGINE = os.getenv("EVAL_ENGINE", "gemini").lower()
 if EVAL_ENGINE not in MODEL_BY_ENGINE:

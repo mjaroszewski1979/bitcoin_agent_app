@@ -58,17 +58,17 @@
     "expected_tools": ["get_latest_bitcoin_news"]
   },
   {
-  "id": "TC-ROUTING-EDGE-001",
-  "type": "intent_edge_case",
-  "input": "What does the Bitcoin whitepaper say about the market price of one bitcoin?",
-  "expected_output": "The whitepaper does not discuss market prices; it focuses on transaction verification and incentive structures.",
-  "expected_tools": ["search_bitcoin_whitepaper"]
+    "id": "TC-ROUTING-EDGE-001",
+    "type": "intent_edge_case",
+    "input": "What does the Bitcoin whitepaper say about the market price of one bitcoin?",
+    "expected_output": "The whitepaper does not discuss market prices.",
+    "expected_tools": ["search_bitcoin_whitepaper"]
   },
   {
     "id": "TC-ROUTING-EDGE-002",
     "type": "intent_edge_case",
     "input": "Does the original Bitcoin whitepaper specify a maximum supply of 21 million coins?",
-    "expected_output": "No. The whitepaper does not state a 21 million cap; it only mentions a predetermined number of coins entering circulation, after which the incentive can shift to transaction fees.",
+    "expected_output": "No. The whitepaper does not state a 21 million cap.",
     "expected_tools": ["search_bitcoin_whitepaper"]
   }
 ]
