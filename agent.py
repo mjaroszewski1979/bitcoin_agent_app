@@ -29,12 +29,12 @@ SUPABASE_KEY = os.getenv("SUPABASE_KEY")
 TAVILY_API_KEY = os.getenv("TAVILY_API_KEY")
 
 GEMINI_MODEL = "gemini-3.5-flash-lite"
-GROQ_MODEL = "llama-3.3-70b-versatile"
+GROQ_MODEL = "openai/gpt-oss-120b"
 MODEL_BY_ENGINE = {"gemini": GEMINI_MODEL, "groq": GROQ_MODEL}
 
 TEMPERATURE = 0.1
 MAX_TURNS = 10
-RAG_TOP_K = 2
+RAG_TOP_K = 3
 RAG_TOOL_NAME = "search_bitcoin_whitepaper"
 NEWS_MAX_AGE_DAYS = 3
 TRANSIENT_STATUS_CODES = {408, 429, 500, 502, 503, 504}
@@ -50,10 +50,12 @@ SYSTEM_INSTRUCTION = (
     "Adhere strictly to the following operational rules: "
     "1. When the user asks for the current market price or exchange rate, use get_bitcoin_price. "
     "2. When the user asks about the academic paper, Satoshi Nakamoto's foundational design, or protocol mechanics, use search_bitcoin_whitepaper. "
-    "Answer strictly and exclusively from the retrieved excerpts. "
+    "Answer strictly and exclusively from the retrieved excerpts, even if you know the paper well: "
+    "every claim must be traceable to an excerpt, so add nothing from memory and draw no implications of your own. "
     "Do not quote unrelated technical details from the excerpts, and use Satoshi Nakamoto's terminology instead of inventing definitions. "
-    "If the excerpts do not contain the answer, say explicitly that the whitepaper does not address it; "
-    "never fill the gap with outside knowledge or guesses. "
+    "If the excerpts do not contain the answer, say explicitly that the whitepaper does not address it, "
+    "add at most one closely related fact from the excerpts, and stop. "
+    "Never fill the gap with outside knowledge or guesses. "
     "3. When the user asks about current developments, market events, or recent news, use get_latest_bitcoin_news. "
     "Base your summary strictly on the retrieved news articles, without extrapolating or adding facts that are not in them, "
     "and include the links to the articles."
@@ -276,7 +278,7 @@ class GeminiEngine:
 
 
 class GroqEngine:
-    """Fallback engine: Llama 3.3 on Groq with an explicit tool loop."""
+    """Fallback engine: an open-weight model on Groq with an explicit tool loop."""
 
     tools_schema = [_groq_schema(tool) for tool in TOOLS]
 

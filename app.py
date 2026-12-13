@@ -2,7 +2,7 @@ import streamlit as st
 
 from agent import AgentResult, AgentSession
 
-FALLBACK_NOTICE = "⚠️ Fallback engine: Gemini was temporarily unavailable, so Llama 3.3 (Groq) answered."
+FALLBACK_NOTICE = "⚠️ Fallback engine: Gemini was temporarily unavailable, so {model} (Groq) answered."
 
 
 def render_meta(result: AgentResult) -> None:
@@ -10,7 +10,7 @@ def render_meta(result: AgentResult) -> None:
     tools = ", ".join(result.tool_names) or "no tools"
     st.caption(f"🤖 {result.model} · 🛠️ {tools}")
     if result.engine == "groq":
-        st.caption(FALLBACK_NOTICE)
+        st.caption(FALLBACK_NOTICE.format(model=result.model))
 
 
 st.set_page_config(page_title="Bitcoin AI Agent", page_icon="🪙", layout="centered")

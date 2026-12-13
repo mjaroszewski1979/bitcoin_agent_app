@@ -36,7 +36,8 @@ def build_chunks(text: str) -> list[str]:
             else:
                 merged.append(piece)
         if len(merged) > 1 and len(merged[-1]) < MIN_CHUNK_CHARS and len(merged[-2]) + 1 + len(merged[-1]) <= MAX_CHUNK_CHARS:
-            merged[-2] += f" {merged.pop()}"
+            tail = merged.pop()  # pop first: "merged[-2] += merged.pop()" writes into the wrong slot
+            merged[-1] += f" {tail}"
         chunks.extend(f"{heading}\n{piece}" for piece in merged)
     return chunks
 

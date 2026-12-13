@@ -1,6 +1,6 @@
 import pytest
 
-from scripts.ingest_whitepaper import MAX_CHUNK_CHARS, MIN_CHUNK_CHARS, SOURCE_PATH, build_chunks
+from scripts.ingest_whitepaper import MAX_CHUNK_CHARS, MIN_CHUNK_CHARS, SOURCE_PATH, _sections, build_chunks
 from scripts.prepare_whitepaper import clean_pdf_text
 
 pytestmark = pytest.mark.unit
@@ -10,7 +10,7 @@ SECTIONS = [
     "6. Incentive", "7. Reclaiming Disk Space", "8. Simplified Payment Verification",
     "9. Combining and Splitting Value", "10. Privacy", "11. Calculations", "12. Conclusion",
 ]
-NOISE = ["satoshin@", "www.bitcoin.org", "Hash01", "Prev Hash Nonce", "Block Header (Block Hash)", "proofof", "nonreversible"]
+NOISE = ["satoshin@", "www.bitcoin.org", "Hash01", "Prev Hash Nonce", "Block Header (Block Hash)", "proofof", "nonreversible", "Item Item", "Tx Tx"]
 
 # A miniature "PDF extraction": title block, hard-wrapped lines, figure labels, page numbers, a listing, references
 RAW_PAGES = [
@@ -25,7 +25,7 @@ RAW_PAGES = [
     "7. Reclaiming Disk Space\n"
     "Old entries can be discarded once enough newer entries are stacked on top of them, which\n"
     "keeps the log small.\n"
-    "Block Header (Block Hash)\nPrev Hash Nonce\nHash01\nHash0 Hash1 Hash2 Hash3\n"
+    "Block Header (Block Hash)\nPrev Hash Nonce\nItem Item ...\nHash01\nHash0 Hash1 Hash2 Hash3\n"
     "Entries Hashed in a Tree After Pruning Tx0-2 from the Block\n"
     "2\n",
     "11. Calculations\n"
@@ -46,7 +46,7 @@ def cleaned():
 
 def test_cleaning_removes_noise(cleaned):
     text, dropped = cleaned
-    for token in ("author@example.com", "Hash01", "Prev Hash Nonce", "#include", "b-money", "Converting to C code", "References"):
+    for token in ("author@example.com", "Hash01", "Prev Hash Nonce", "Item Item", "#include", "b-money", "Converting to C code", "References"):
         assert token not in text
     assert "Hash01" in dropped and "Prev Hash Nonce" in dropped
 
@@ -82,6 +82,15 @@ def test_tiny_paragraphs_are_merged_but_big_ones_are_not():
     assert len(chunks) == 2
 
 
+@pytest.mark.parametrize("paragraphs_before_tail", [1, 2, 3])
+def test_short_tail_is_merged_without_losing_text(paragraphs_before_tail):
+    paragraphs = [f"Paragraph {i} about the ledger. " * 10 for i in range(paragraphs_before_tail)]
+    paragraphs = [p.strip() for p in paragraphs]
+    chunks = build_chunks("\n\n".join(["5. Network", *paragraphs, "Short tail."]))
+    expected = [*paragraphs[:-1], f"{paragraphs[-1]} Short tail."]
+    assert chunks == [f"5. Network\n{body}" for body in expected]
+
+
 # --- the real data: skipped until data/bitcoin_whitepaper.txt has been generated and committed ---
 
 @pytest.fixture(scope="module")
@@ -108,6 +117,13 @@ def test_real_chunks_start_and_end_on_sentence_boundaries(chunks):
         body = chunk.split("\n", 1)[1]
         assert body[0].isupper() or body[0].isdigit(), f"starts mid-sentence: {body[:60]!r}"
         assert body.endswith((".", "!", "?", ":")), f"ends mid-sentence: {body[-60:]!r}"
+
+
+def test_real_chunks_lose_and_duplicate_nothing(chunks):
+    text = SOURCE_PATH.read_text(encoding="utf-8")
+    source = " ".join(p for _, paragraphs in _sections(text) for p in paragraphs)
+    stored = " ".join(chunk.split("\n", 1)[1] for chunk in chunks)
+    assert stored.split() == source.split()
 
 
 @pytest.mark.parametrize("section", SECTIONS)

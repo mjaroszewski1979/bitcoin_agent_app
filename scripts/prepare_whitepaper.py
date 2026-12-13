@@ -43,7 +43,9 @@ def clean_pdf_text(pages: list[str]) -> tuple[str, list[str]]:
     prose = []
     for line in lines:
         (prose if _is_prose(line) else dropped).append(line)
-    return "\n\n".join(_paragraphs(prose)) + "\n", dropped
+    # PDF justification leaves runs of spaces inside sentences
+    paragraphs = (" ".join(paragraph.split()) for paragraph in _paragraphs(prose))
+    return "\n\n".join(paragraphs) + "\n", dropped
 
 
 def _cut_listing_and_tables(lines: list[str]) -> tuple[list[str], list[str]]:
@@ -57,6 +59,8 @@ def _cut_listing_and_tables(lines: list[str]) -> tuple[list[str], list[str]]:
 
 def _is_prose(line: str) -> bool:
     """Headings and sentences are prose; figure labels, formula and code fragments are not."""
+    if line.endswith("...") and len(line) < MIN_LINE_CHARS:
+        return False  # figure labels such as "Item Item ..."
     if HEADING.match(line) or line.endswith(SENTENCE_END):
         return True
     words = line.split()

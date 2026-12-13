@@ -1,7 +1,14 @@
 import deepeval
 import pytest
 from deepeval import assert_test
-from deepeval.metrics import AnswerRelevancyMetric, ContextualRelevancyMetric, FaithfulnessMetric, GEval
+from deepeval.metrics import (
+    AnswerRelevancyMetric,
+    ContextualPrecisionMetric,
+    ContextualRecallMetric,
+    ContextualRelevancyMetric,
+    FaithfulnessMetric,
+    GEval,
+)
 from deepeval.test_case import LLMTestCase, LLMTestCaseParams
 
 from agent import RAG_TOP_K, SYSTEM_INSTRUCTION
@@ -10,9 +17,14 @@ from tests.evaluation.golden import case_id, load_all_cases, load_cases_by_type
 
 pytestmark = pytest.mark.evaluation
 
-# With top-k = 2 and an answer that sits in a single chunk, about half of the retrieved text is irrelevant by design,
-# so this metric cannot reasonably demand more than ~0.5. Re-calibrate when RAG_TOP_K or the chunking changes.
-CONTEXT_RELEVANCY_THRESHOLD = 0.50
+# Retrieval quality is gated by two metrics that compare the chunks with the golden answer:
+#   Contextual Recall    - did we fetch the information the golden answer needs?
+#   Contextual Precision - are the useful chunks ranked above the useless ones?
+RETRIEVAL_THRESHOLD = 0.70
+# Contextual Relevancy is the share of retrieved statements that address the question. With paragraph-sized
+# chunks and one-fact questions it is low even when retrieval works (one relevant sentence out of seven = 0.14),
+# so it is reported as a chunking / top-k diagnostic and never fails a test.
+DIAGNOSTIC_ONLY = 0.0
 
 
 @deepeval.log_hyperparameters
@@ -60,7 +72,9 @@ def test_whitepaper_answers_faithfulness_and_relevancy(case, agent_runner):
     assert_test(test_case, [
         AnswerRelevancyMetric(threshold=0.65, model=EVALUATOR_MODEL),
         FaithfulnessMetric(threshold=0.70, model=EVALUATOR_MODEL),
-        ContextualRelevancyMetric(threshold=CONTEXT_RELEVANCY_THRESHOLD, model=EVALUATOR_MODEL),
+        ContextualRecallMetric(threshold=RETRIEVAL_THRESHOLD, model=EVALUATOR_MODEL),
+        ContextualPrecisionMetric(threshold=RETRIEVAL_THRESHOLD, model=EVALUATOR_MODEL),
+        ContextualRelevancyMetric(threshold=DIAGNOSTIC_ONLY, model=EVALUATOR_MODEL),
         persona_compliance,
     ])
 
