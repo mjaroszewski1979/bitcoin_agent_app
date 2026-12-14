@@ -16,7 +16,7 @@
   {
     "id": "TC-RAG-003",
     "type": "rag_whitepaper",
-    "input": "How does the Bitcoin whitepaper define an electronic coin?",
+    "input": "How does the Bitcoin whitepaper define an electronic coin, and how is it transferred?",
     "expected_output": "An electronic coin is defined as a chain of digital signatures where each owner transfers the coin by signing a hash of the previous transaction and the public key of the next owner.",
     "expected_tools": ["search_bitcoin_whitepaper"]
   },
@@ -70,5 +70,12 @@
     "input": "Does the original Bitcoin whitepaper specify a maximum supply of 21 million coins?",
     "expected_output": "No. The whitepaper does not state a 21 million cap.",
     "expected_tools": ["search_bitcoin_whitepaper"]
+  },
+  {
+    "id": "TC-MULTI-001",
+    "type": "multi_tool",
+    "input": "What is the current Bitcoin price in USD, and how does the whitepaper describe the way new coins are issued?",
+    "expected_output": null,
+    "expected_tools": ["get_bitcoin_price", "search_bitcoin_whitepaper"]
   }
 ]

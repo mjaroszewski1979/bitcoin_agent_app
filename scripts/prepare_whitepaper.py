@@ -85,7 +85,10 @@ def _paragraphs(lines: list[str]) -> list[str]:
             paragraphs.append(line)
             continue
         current.append(line)
-        if line.endswith(SENTENCE_END) and len(line) < 0.85 * full_width:  # a short last line ends a paragraph
+        # A short last line ends a paragraph. "Short" is measured against the paragraph's own lines,
+        # because the abstract is set in a narrower column than the body text.
+        width = max(map(len, current[:-1]), default=full_width)
+        if line.endswith(SENTENCE_END) and len(line) < 0.85 * width:
             flush()
     flush()
     return paragraphs

@@ -6,7 +6,7 @@ from tests.evaluation.oracles import CURRENCY_ALIASES
 
 pytestmark = pytest.mark.unit
 CASES = load_all_cases()
-KNOWN_TYPES = {"rag_whitepaper", "live_price", "web_search", "intent_edge_case"}
+KNOWN_TYPES = {"rag_whitepaper", "live_price", "web_search", "intent_edge_case", "multi_tool"}
 STATIC_TYPES = {"rag_whitepaper", "intent_edge_case"}
 
 

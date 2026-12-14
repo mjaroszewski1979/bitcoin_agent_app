@@ -11,7 +11,7 @@ from deepeval.metrics import (
 )
 from deepeval.test_case import LLMTestCase, LLMTestCaseParams
 
-from agent import RAG_TOP_K, SYSTEM_INSTRUCTION
+from agent import RAG_CANDIDATES, RAG_TOP_K, SYSTEM_INSTRUCTION
 from tests.evaluation.config import AGENT_MODEL, EVAL_ENGINE, EVALUATOR_MODEL, PROMPT_VERSION
 from tests.evaluation.golden import case_id, load_all_cases, load_cases_by_type
 
@@ -37,6 +37,7 @@ def hyperparameters():
         "judge": EVALUATOR_MODEL,
         "prompt_version": PROMPT_VERSION,
         "rag_top_k": RAG_TOP_K,
+        "rag_candidates": RAG_CANDIDATES,
     }
 
 

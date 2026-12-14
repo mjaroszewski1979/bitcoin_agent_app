@@ -91,6 +91,11 @@ def test_short_tail_is_merged_without_losing_text(paragraphs_before_tail):
     assert chunks == [f"5. Network\n{body}" for body in expected]
 
 
+def test_abstract_solution_is_not_split_from_its_explanation(chunks):
+    solution = "using a peer-to-peer network. The network timestamps transactions"
+    assert any(solution in chunk for chunk in chunks)
+
+
 # --- the real data: skipped until data/bitcoin_whitepaper.txt has been generated and committed ---
 
 @pytest.fixture(scope="module")
