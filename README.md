@@ -1,3 +1,5 @@
+![caption](https://github.com/mjaroszewski1979/bitcoin_agent_app/blob/main/docs/images/btc_agent_img_jpg.jpg)
+
 # Bitcoin AI Agent
 
 **A multi-tool AI agent, and the evaluation suite that shaped it.**
