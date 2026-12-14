@@ -1,6 +1,15 @@
+from unittest.mock import Mock
+
 import pytest
 
 import agent
+
+
+@pytest.fixture(autouse=True)
+def fake_clients(monkeypatch):
+    """Unit tests never touch real services, so they also run without any API keys."""
+    for name in ("gemini_client", "groq_client", "tavily_client", "supabase"):
+        monkeypatch.setattr(agent, name, Mock())
 
 
 @pytest.fixture
