@@ -175,7 +175,7 @@ Every evaluation run logs the model, engine, judge, prompt version and retrieval
 You need Python 3.11+, a Supabase project with pgvector and API keys for Gemini, Groq, Tavily and OpenAI (judge only).
 
 ```bash
-git clone https://github.com/YOUR_USERNAME/bitcoin-agent-app.git
+git clone https://github.com/mjaroszewski1979/bitcoin_agent_app.git
 cd bitcoin-agent-app
 python -m venv .venv
 source .venv/bin/activate        # Windows: .venv\Scripts\activate
@@ -196,7 +196,6 @@ CONFIDENT_AI_API_KEY=your_key         # Optional: for Confident AI cloud dashboa
 
 Create the `documents` table and the `match_documents` function in Supabase, then:
 
-<!-- TODO: link your SQL file here -->
 
 ```bash
 python -m scripts.prepare_whitepaper            # download and clean the PDF
