@@ -249,6 +249,6 @@ deepeval test run tests/evaluation     # same suite, logged to Confident AI
 
 *A portfolio project. Nothing it says is financial advice.*
 
- Live | Code | Technologies
- ---- | ---- | ------------
-[<img src="https://github.com/mjaroszewski1979/mjaroszewski1979/blob/main/streamlit_logo.jpg">](https://bitcoinagentapp-wjyeeq22eukunkay2gspgq.streamlit.app/) | [<img src="https://github.com/mjaroszewski1979/mjaroszewski1979/blob/main/github_g.png">](https://github.com/mjaroszewski1979/bitcoin_agent_app) | <img src="https://github.com/mjaroszewski1979/mjaroszewski1979/blob/main/deep_eval_logo.jpg"> &nbsp; <img src="https://github.com/mjaroszewski1979/mjaroszewski1979/blob/main/confident_ai_logo.jpg"> &nbsp; <img src="https://github.com/mjaroszewski1979/mjaroszewski1979/blob/main/pytest_logo.jpg"> &nbsp; <img src="https://github.com/mjaroszewski1979/mjaroszewski1979/blob/main/supabase_logo.jpg"> &nbsp; <img src="https://github.com/mjaroszewski1979/mjaroszewski1979/blob/main/tavily_icon.jpg">
+ Live | Technologies
+ ---- | ------------
+[<img src="https://github.com/mjaroszewski1979/mjaroszewski1979/blob/main/streamlit_logo.jpg">](https://bitcoinagentapp-wjyeeq22eukunkay2gspgq.streamlit.app/) | <img src="https://github.com/mjaroszewski1979/mjaroszewski1979/blob/main/deep_eval_logo.jpg"> &nbsp; <img src="https://github.com/mjaroszewski1979/mjaroszewski1979/blob/main/confident_ai_logo.jpg"> &nbsp; <img src="https://github.com/mjaroszewski1979/mjaroszewski1979/blob/main/pytest_logo.jpg"> &nbsp; <img src="https://github.com/mjaroszewski1979/mjaroszewski1979/blob/main/supabase_logo.jpg"> &nbsp; <img src="https://github.com/mjaroszewski1979/mjaroszewski1979/blob/main/tavily_icon.jpg">
