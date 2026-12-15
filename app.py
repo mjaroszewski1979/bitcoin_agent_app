@@ -13,9 +13,9 @@ def render_meta(result: AgentResult) -> None:
         st.caption(FALLBACK_NOTICE.format(model=result.model))
 
 
-st.set_page_config(page_title="Bitcoin AI Agent", page_icon="🪙", layout="centered")
-st.title("🪙 Bitcoin AI Assistant")
-st.caption("Multi-tool AI Agent (CoinGecko API + Supabase pgvector RAG + Tavily Search)")
+st.set_page_config(page_title="Bitcoin AI Agent", page_icon="₿", layout="centered")
+st.title("₿ Bitcoin AI Assistant")
+st.caption("Multi-tool AI Agent")
 
 with st.sidebar:
     st.header("Chat Controls")
