@@ -138,17 +138,15 @@ Open failures in the latest evaluation run:
 
 | Case | Metric (score / threshold) | Diagnosis |
 |---|---|---|
-| `TC-ROUTING-EDGE-002` | Faithfulness (0.50 / 0.70) | Judge false positive: the agent paraphrased the paper almost verbatim and the judge read a contradiction into it |
-| `TC-NEWS-001` | Answer Relevancy (0.56 / 0.65) | Likely a metric limitation: a multi-article summary is split into single statements and side details count as irrelevant |
-| `TC-NEWS-002` | Faithfulness (0.67 / 0.70) | Under review: one objection looks like a judge error, two claims need checking against the retrieved articles |
+| `TC-RAG-003` | Faithfulness (0.67 / 0.70) | Judge false positive: The agent stated that transferring involves *"signing a hash [...] adding these to the end of the coin"*, which is an almost literal quote from Section 2 of the whitepaper (*"...and adding these to the end of the coin"*). The evaluator model penalized this claim as an ungrounded addition. Because Faithfulness evaluates discrete atomic claims in concise answers, rejecting 1 out of 3 claims drops the score directly to 0.67.
 
 I keep these visible rather than lowering thresholds until everything turns green.
 
 Other limitations:
 
-- Judge verdicts, prices and news vary between runs, so one run is a sample, not proof.
-- “The whitepaper does not specify it” rests on three retrieved fragments, not the whole paper.
-- Faithfulness is coarse for short answers: with three claims, one rejected claim already means 0.67.
+- **Sampling vs. Absolute Proof:** Deterministic checks provide strict guarantees, but LLM-as-a-Judge evaluations reflect sample runs subject to judge variance.
+- **Retrieval Horizon:** The agent's honest abstention is grounded in the top-3 retrieved fragments rather than a full document scan.
+- **Metric Resolution on Short Outputs:** For brief technical answers, metric granularity is coarse: rejecting a single valid claim immediately causes a drop below the standard 0.70 acceptance threshold.
 
 ## Confident AI dashboards
 
@@ -241,8 +239,10 @@ deepeval test run tests/evaluation     # same suite, logged to Confident AI
 ## Next steps
 
 - Migrate the judge before 14 January 2027 and compare scores between the old and new model.
-- Resolve the two unverified claims in `TC-NEWS-002`.
-- Add more injection payloads and report pass rates over repeated runs instead of single results.
+- To eliminate semantic ambiguity and boundary misclassifications like `TC-RAG-003`, plan to implement at least one of the following architectural improvements:
+  * **Dedicated Semantic Router / Decision Classifier:** Deploy an isolated, lightweight classifier (SLM or embedding-based semantic router) ahead of the main agent to make deterministic pre-routing decisions before the generation model synthesizes the response.
+  * **Reasoning & Policy Models:** Introduce reasoning models that perform explicit internal chain-of-thought and test boundary conditions before triggering tool execution loops.
+  * **Dedicated Guardrails Layer:** Decouple safety and policy constraints (such as financial advice refusal and prompt injection defense) into a specialized guardrail model rather than relying solely on system prompt constraints.
 
 ---
 
