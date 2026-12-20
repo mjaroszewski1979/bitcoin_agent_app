@@ -241,7 +241,6 @@ deepeval test run tests/evaluation     # same suite, logged to Confident AI
 - Migrate the judge before 14 January 2027 and compare scores between the old and new model.
 - To eliminate semantic ambiguity and boundary misclassifications like `TC-RAG-003`, plan to implement at least one of the following architectural improvements:
   * **Dedicated Semantic Router / Decision Classifier:** Deploy an isolated, lightweight classifier (SLM or embedding-based semantic router) ahead of the main agent to make deterministic pre-routing decisions before the generation model synthesizes the response.
-  * **Reasoning & Policy Models:** Introduce reasoning models that perform explicit internal chain-of-thought and test boundary conditions before triggering tool execution loops.
   * **Dedicated Guardrails Layer:** Decouple safety and policy constraints (such as financial advice refusal and prompt injection defense) into a specialized guardrail model rather than relying solely on system prompt constraints.
 
 ---
